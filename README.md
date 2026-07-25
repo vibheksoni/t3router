@@ -27,6 +27,10 @@ So I built this library. It uses your t3.chat cookies to authenticate and lets y
 - **TLS impersonation** - Chrome 136 emulation via `wreq` to bypass TLS fingerprinting
 - **Auto model discovery** - Dynamically parse t3.chat's JS bundles for the latest models
 - **Configurable settings** - Adjust reasoning effort and search options
+- **Streaming responses** - `send_stream()` and `send_with_credits_stream()` for token-by-token streaming via SSE
+- **Session persistence** - Save and resume conversations to `~/.t3router/session.json`
+- **Interactive CLI** - `cargo run --bin t3chat` for a terminal REPL with `/help`, `/new`, `/resume`, `/save`, `/model`, `/credits`, `/quit`
+- **Configurable env vars** - `T3_MODEL`, `T3_SYSTEM_PROMPT`, `T3_TRACK_CREDITS`, `T3_TIMEZONE`, `T3_LOCALE`
 
 ## Getting Started
 
@@ -41,7 +45,7 @@ From crates.io:
 
 ```toml
 [dependencies]
-t3router = "0.1.0"
+t3router = "0.1.1"
 tokio = { version = "1.52", features = ["full"] }
 dotenv = "0.15"
 ```
@@ -65,12 +69,40 @@ dotenv = "0.15"
 
 ### Setting Up
 
-Create a `.env` file in your project:
+Copy `.env.example` to `.env` and fill in your credentials:
+
+```bash
+cp .env.example .env
+```
 
 ```env
 COOKIES="your_full_cookie_string_here"
 CONVEX_SESSION_ID="your_session_id_here"
+T3_MODEL="kimi-k2.5"
+T3_SYSTEM_PROMPT="optional system prompt for the session"
+T3_TIMEZONE="America/New_York"
+T3_LOCALE="en-US"
 ```
+
+### Terminal Chat
+
+Interactive chat with streaming output, session auto-save, and credit tracking:
+
+```bash
+cargo run --bin t3chat
+```
+
+Or via the example target:
+
+```bash
+cargo run --example chat
+```
+
+**Chat commands:** `/help`, `/new`, `/resume`, `/save`, `/model <id>`, `/credits`, `/quit`
+
+Sessions are auto-saved to `~/.t3router/session.json` after each message and restored on startup.
+
+**Streaming:** responses stream token-by-token. Library methods: `send_stream()` and `send_with_credits_stream()`.
 
 ## Examples
 
@@ -184,6 +216,43 @@ for model in &models[..5] {
 }
 ```
 
+### Streaming Responses
+
+```rust
+use t3router::t3::{client::Client, config::Config, message::{Message, Type}};
+
+let mut client = Client::new(cookies, session_id);
+
+let response = client.send_stream(
+    "gemini-2.5-flash-lite",
+    Some(Message::new(Type::User, "Tell me a story".to_string())),
+    Some(Config::new()),
+    |delta| {
+        print!("{delta}");
+        use std::io::Write;
+        std::io::stdout().flush().unwrap();
+    },
+).await?;
+
+println!("\nFull response: {}", response.content);
+```
+
+### Resuming a Session
+
+```rust
+use t3router::t3::{client::Client, message::{Message, Type}, session::{SavedSession, save_session, load_session}};
+
+let session = SavedSession::from_client(
+    client.get_thread_id().unwrap(),
+    "gemini-2.5-flash-lite",
+    client.get_messages(),
+);
+save_session(&session)?;
+
+let saved = load_session()?.unwrap();
+client.resume_conversation(saved.thread_id, saved.into_messages());
+```
+
 ### Parsing Conversation History
 
 ```rust
@@ -223,6 +292,16 @@ use t3router::t3::config::{Config, ReasoningEffort};
 let mut config = Config::new();
 config.reasoning_effort = ReasoningEffort::High;
 config.include_search = true;
+config.system_prompt = Some("You are a helpful assistant".to_string());
+config.timezone = "America/New_York".to_string();
+config.locale = "en-US".to_string();
+config.track_credits = false; // skip balance API calls for lower latency
+```
+
+Or load from environment variables:
+
+```rust
+let config = Config::from_env(); // reads T3_SYSTEM_PROMPT, T3_TRACK_CREDITS, T3_TIMEZONE, T3_LOCALE
 ```
 
 ## Project Structure
@@ -231,15 +310,21 @@ config.include_search = true;
 t3router/
  src/
     lib.rs              # Library entry point
+    bin/
+        t3chat.rs       # Binary entry point for the CLI
     t3/
         mod.rs          # Module declarations
-        client.rs       # Client, send(), send_with_credits(), send_with_image_download()
-        config.rs       # Config struct for chat parameters
+        client.rs       # Client, SseAccumulator, send(), send_stream(), send_with_credits(),
+                        # send_with_credits_stream(), send_with_image_download(), poll_credit_delta()
+        config.rs       # Config struct, Config::from_env(), ReasoningEffort enum
         message.rs      # Message types (User/Assistant, Text/Image)
         models.rs       # Model discovery, statuses, benchmarks via tRPC
+        repl.rs         # Interactive terminal REPL with streaming and session persistence
+        session.rs      # SavedSession, save/load to ~/.t3router/session.json
         usage.rs        # Usage & billing via tRPC
         history.rs      # Conversation history parser
  examples/
+    chat.rs             # Interactive terminal chat (use `cargo run --bin t3chat`)
     basic_usage.rs      # Simple chat + credit tracking
     multi_message.rs    # Multi-turn conversations
     image_generation.rs # Image generation with download
@@ -257,8 +342,10 @@ t3router/
 3. **Chat API** - Sends POST to `/api/chat`, parses SSE stream responses
 4. **tRPC API** - Fetches usage, billing, model statuses, and benchmarks from `/api/trpc/*`
 5. **Model Discovery** - Scrapes t3.chat's JS bundles to parse model definitions dynamically
-6. **Credit Tracking** - Fetches balance before and after a request, calculates the delta
+6. **Credit Tracking** - `poll_credit_delta()` polls balance (8 attempts × 200ms) instead of fixed 2s sleep
 7. **History** - Parses browser sessionStorage data exported from devtools
+8. **Streaming** - `send_stream()` uses `response.bytes_stream()` for real-time SSE parsing via `SseAccumulator`
+9. **Session Persistence** - Sessions auto-save to `~/.t3router/session.json` and can be resumed with `Client::resume_conversation()`
 
 ## Important Things to Know
 
