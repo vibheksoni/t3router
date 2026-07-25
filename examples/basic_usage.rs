@@ -17,7 +17,10 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let response = client
         .send(
             "gemini-2.5-flash-lite",
-            Some(Message::new(Type::User, "What is the capital of France?".to_string())),
+            Some(Message::new(
+                Type::User,
+                "What is the capital of France?".to_string(),
+            )),
             Some(Config::new()),
         )
         .await?;
@@ -30,7 +33,10 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let response = client
         .send_with_credits(
             "claude-fable-5",
-            Some(Message::new(Type::User, "Write a haiku about Rust.".to_string())),
+            Some(Message::new(
+                Type::User,
+                "Write a haiku about Rust.".to_string(),
+            )),
             None,
         )
         .await?;

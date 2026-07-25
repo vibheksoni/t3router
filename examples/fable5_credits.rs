@@ -27,7 +27,10 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         "\n=== RESPONSE (first 500 chars) ===\n{}\n",
         &response.message.content[..response.message.content.len().min(500)]
     );
-    println!("  Response length: {} chars", response.message.content.len());
+    println!(
+        "  Response length: {} chars",
+        response.message.content.len()
+    );
 
     println!("\n=== CREDIT TRACKING ===");
     if let Some(before) = response.credits_before {

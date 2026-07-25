@@ -82,7 +82,11 @@ impl HistoryClient {
     ///
     /// # Returns
     /// * `Vec<ThreadMessage>` - Parsed messages for the thread.
-    pub fn parse_ephemeral_messages(&self, storage_json: &str, thread_id: &str) -> Vec<ThreadMessage> {
+    pub fn parse_ephemeral_messages(
+        &self,
+        storage_json: &str,
+        thread_id: &str,
+    ) -> Vec<ThreadMessage> {
         let mut messages = Vec::new();
         if let Ok(v) = serde_json::from_str::<Value>(storage_json) {
             let state = v.get("state").unwrap_or(&v);
@@ -127,8 +131,16 @@ impl HistoryClient {
                 .and_then(|x| x.as_str())
                 .unwrap_or("")
                 .to_string(),
-            title: v.get("title").and_then(|x| x.as_str()).unwrap_or("").to_string(),
-            model: v.get("model").and_then(|x| x.as_str()).unwrap_or("").to_string(),
+            title: v
+                .get("title")
+                .and_then(|x| x.as_str())
+                .unwrap_or("")
+                .to_string(),
+            model: v
+                .get("model")
+                .and_then(|x| x.as_str())
+                .unwrap_or("")
+                .to_string(),
             profile_id: v
                 .get("profileId")
                 .and_then(|x| x.as_str())
@@ -157,8 +169,16 @@ impl HistoryClient {
                 .and_then(|x| x.as_str())
                 .unwrap_or("")
                 .to_string(),
-            title: v.get("title").and_then(|x| x.as_str()).unwrap_or("").to_string(),
-            model: v.get("model").and_then(|x| x.as_str()).unwrap_or("").to_string(),
+            title: v
+                .get("title")
+                .and_then(|x| x.as_str())
+                .unwrap_or("")
+                .to_string(),
+            model: v
+                .get("model")
+                .and_then(|x| x.as_str())
+                .unwrap_or("")
+                .to_string(),
             profile_id: v
                 .get("profileId")
                 .and_then(|x| x.as_str())
@@ -205,7 +225,11 @@ impl HistoryClient {
                     .collect::<Vec<_>>()
                     .join("")
             })
-            .or_else(|| v.get("content").and_then(|c| c.as_str()).map(|s| s.to_string()))
+            .or_else(|| {
+                v.get("content")
+                    .and_then(|c| c.as_str())
+                    .map(|s| s.to_string())
+            })
             .unwrap_or_default();
         ThreadMessage {
             id: v
@@ -215,9 +239,17 @@ impl HistoryClient {
                 .unwrap_or("")
                 .to_string(),
             thread_id: thread_id.to_string(),
-            role: v.get("role").and_then(|x| x.as_str()).unwrap_or("").to_string(),
+            role: v
+                .get("role")
+                .and_then(|x| x.as_str())
+                .unwrap_or("")
+                .to_string(),
             content,
-            model: v.get("model").and_then(|x| x.as_str()).unwrap_or("").to_string(),
+            model: v
+                .get("model")
+                .and_then(|x| x.as_str())
+                .unwrap_or("")
+                .to_string(),
             created_at: v
                 .get("createdAt")
                 .or_else(|| v.get("_creationTime"))

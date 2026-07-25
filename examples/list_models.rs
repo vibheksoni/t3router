@@ -22,13 +22,21 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
             m.id, m.name, m.requires_pro, m.premium, m.disabled, m.legacy
         );
         if let Some(input) = m.cost.input {
-            println!("    cost: input=${:.2}/M output=${:.2}/M", input * 1_000_000.0, m.cost.output.unwrap_or(0.0) * 1_000_000.0);
+            println!(
+                "    cost: input=${:.2}/M output=${:.2}/M",
+                input * 1_000_000.0,
+                m.cost.output.unwrap_or(0.0) * 1_000_000.0
+            );
         }
         if let Some(credit) = m.credit_amount {
             println!("    credit_amount: {}", credit);
         }
         if let Some(max_in) = m.limits.app_max_input_tokens {
-            println!("    limits: input={} output={}", max_in, m.limits.app_max_output_tokens.unwrap_or(0));
+            println!(
+                "    limits: input={} output={}",
+                max_in,
+                m.limits.app_max_output_tokens.unwrap_or(0)
+            );
         }
         if !m.features.is_empty() {
             println!("    features: {:?}", m.features);
@@ -45,7 +53,10 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         println!("  premium: {}", f.premium);
         if let Some(input) = f.cost.input {
             println!("  cost.input: ${}/M", input * 1_000_000.0);
-            println!("  cost.output: ${}/M", f.cost.output.unwrap_or(0.0) * 1_000_000.0);
+            println!(
+                "  cost.output: ${}/M",
+                f.cost.output.unwrap_or(0.0) * 1_000_000.0
+            );
         }
         if let Some(credit) = f.credit_amount {
             println!("  credit_amount: {}", credit);
@@ -56,7 +67,10 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     println!("\n=== ALL MODELS ({} total) ===", models.len());
     for m in &models {
-        println!("  {} - {} (pro={}, premium={})", m.id, m.name, m.requires_pro, m.premium);
+        println!(
+            "  {} - {} (pro={}, premium={})",
+            m.id, m.name, m.requires_pro, m.premium
+        );
     }
 
     println!("\n=== MODEL STATUSES (tRPC) ===");
@@ -68,7 +82,10 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     println!("\n=== MODEL BENCHMARKS (tRPC) ===");
     let benchmarks = client.get_model_benchmarks().await?;
     for b in &benchmarks {
-        println!("  {} | {} | score={:.2} | {}", b.model_id, b.benchmark_id, b.score, b.description);
+        println!(
+            "  {} | {} | score={:.2} | {}",
+            b.model_id, b.benchmark_id, b.score, b.description
+        );
     }
 
     Ok(())

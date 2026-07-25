@@ -35,7 +35,10 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     println!("\n=== Pricing Tiers ===");
     let products = client.get_pricing_products().await?;
     for p in &products {
-        println!("  {} | {} | free={} addon={} scenario={}", p.id, p.name, p.is_free, p.is_add_on, p.scenario);
+        println!(
+            "  {} | {} | free={} addon={} scenario={}",
+            p.id, p.name, p.is_free, p.is_add_on, p.scenario
+        );
     }
 
     println!("\n=== Subscription Status ===");
@@ -45,7 +48,12 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     println!("\n=== Active Sessions ===");
     let sessions = client.get_active_sessions().await?;
     for s in &sessions {
-        println!("  {} | ip={} | ua={}", s.session_id, s.ip_address, &s.user_agent[..s.user_agent.len().min(50)]);
+        println!(
+            "  {} | ip={} | ua={}",
+            s.session_id,
+            s.ip_address,
+            &s.user_agent[..s.user_agent.len().min(50)]
+        );
     }
 
     Ok(())

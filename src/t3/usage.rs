@@ -190,6 +190,10 @@ impl UsageClient {
         }
     }
 
+    pub fn set_cookies(&mut self, cookies: String) {
+        self.cookies = cookies;
+    }
+
     /// Fetch customer data (balance, usage, subscription) from t3.chat tRPC API.
     ///
     /// # Arguments
@@ -197,9 +201,7 @@ impl UsageClient {
     ///
     /// # Returns
     /// * `Result<CustomerData, Box<dyn std::error::Error>>` - Customer data or error.
-    pub async fn get_customer_data(
-        &self,
-    ) -> Result<CustomerData, Box<dyn std::error::Error>> {
+    pub async fn get_customer_data(&self) -> Result<CustomerData, Box<dyn std::error::Error>> {
         let url = "https://t3.chat/api/trpc/getCustomerData?batch=1&input=%7B%220%22%3A%7B%22json%22%3A%7B%22sessionId%22%3Anull%7D%2C%22meta%22%3A%7B%22values%22%3A%7B%22sessionId%22%3A%5B%22undefined%22%5D%7D%7D%7D%7D";
         let response = self
             .client
@@ -226,23 +228,27 @@ impl UsageClient {
     /// # Returns
     /// * `CustomerData` - Parsed customer data.
     fn parse_customer_data(data: &Value) -> CustomerData {
-        let sub = data
-            .get("subscription")
-            .map(|s| Subscription {
-                product_id: s.get("productId").and_then(|v| v.as_str()).unwrap_or("").to_string(),
-                product_name: s
-                    .get("productName")
-                    .and_then(|v| v.as_str())
-                    .unwrap_or("")
-                    .to_string(),
-                status: s.get("status").and_then(|v| v.as_str()).unwrap_or("").to_string(),
-                current_period_start: s
-                    .get("currentPeriodStart")
-                    .and_then(|v| v.as_i64()),
-                current_period_end: s.get("currentPeriodEnd").and_then(|v| v.as_i64()),
-                canceled_at: s.get("canceledAt").and_then(|v| v.as_i64()),
-                trial_ends_at: s.get("trialEndsAt").and_then(|v| v.as_i64()),
-            });
+        let sub = data.get("subscription").map(|s| Subscription {
+            product_id: s
+                .get("productId")
+                .and_then(|v| v.as_str())
+                .unwrap_or("")
+                .to_string(),
+            product_name: s
+                .get("productName")
+                .and_then(|v| v.as_str())
+                .unwrap_or("")
+                .to_string(),
+            status: s
+                .get("status")
+                .and_then(|v| v.as_str())
+                .unwrap_or("")
+                .to_string(),
+            current_period_start: s.get("currentPeriodStart").and_then(|v| v.as_i64()),
+            current_period_end: s.get("currentPeriodEnd").and_then(|v| v.as_i64()),
+            canceled_at: s.get("canceledAt").and_then(|v| v.as_i64()),
+            trial_ends_at: s.get("trialEndsAt").and_then(|v| v.as_i64()),
+        });
         CustomerData {
             sub_tier: data
                 .get("subTier")
@@ -280,18 +286,12 @@ impl UsageClient {
                 .get("usagePeriodPercentage")
                 .and_then(|v| v.as_f64())
                 .unwrap_or(0.0),
-            billing_next_reset_at: data
-                .get("billingNextResetAt")
-                .and_then(|v| v.as_i64()),
+            billing_next_reset_at: data.get("billingNextResetAt").and_then(|v| v.as_i64()),
             usage_four_hour_next_reset_at: data
                 .get("usageFourHourNextResetAt")
                 .and_then(|v| v.as_i64()),
-            usage_month_next_reset_at: data
-                .get("usageMonthNextResetAt")
-                .and_then(|v| v.as_i64()),
-            usage_window_next_reset_at: data
-                .get("usageWindowNextResetAt")
-                .and_then(|v| v.as_i64()),
+            usage_month_next_reset_at: data.get("usageMonthNextResetAt").and_then(|v| v.as_i64()),
+            usage_window_next_reset_at: data.get("usageWindowNextResetAt").and_then(|v| v.as_i64()),
             subscription: sub,
         }
     }
@@ -320,10 +320,25 @@ impl UsageClient {
         let products: Vec<PricingProduct> = items
             .iter()
             .map(|item| PricingProduct {
-                id: item.get("id").and_then(|v| v.as_str()).unwrap_or("").to_string(),
-                name: item.get("name").and_then(|v| v.as_str()).unwrap_or("").to_string(),
-                is_add_on: item.get("isAddOn").and_then(|v| v.as_bool()).unwrap_or(false),
-                scenario: item.get("scenario").and_then(|v| v.as_str()).unwrap_or("").to_string(),
+                id: item
+                    .get("id")
+                    .and_then(|v| v.as_str())
+                    .unwrap_or("")
+                    .to_string(),
+                name: item
+                    .get("name")
+                    .and_then(|v| v.as_str())
+                    .unwrap_or("")
+                    .to_string(),
+                is_add_on: item
+                    .get("isAddOn")
+                    .and_then(|v| v.as_bool())
+                    .unwrap_or(false),
+                scenario: item
+                    .get("scenario")
+                    .and_then(|v| v.as_str())
+                    .unwrap_or("")
+                    .to_string(),
                 is_free: item
                     .get("properties")
                     .and_then(|p| p.get("is_free"))
@@ -358,8 +373,15 @@ impl UsageClient {
         let body = response.text().await?;
         if let Some(data) = extract_trpc_result(&body) {
             return Ok(SubscriptionData {
-                is_paid: data.get("isPaid").and_then(|v| v.as_bool()).unwrap_or(false),
-                sub_tier: data.get("subTier").and_then(|v| v.as_str()).unwrap_or("").to_string(),
+                is_paid: data
+                    .get("isPaid")
+                    .and_then(|v| v.as_bool())
+                    .unwrap_or(false),
+                sub_tier: data
+                    .get("subTier")
+                    .and_then(|v| v.as_str())
+                    .unwrap_or("")
+                    .to_string(),
             });
         }
         Err("Could not parse subscription data from tRPC response".into())
@@ -389,7 +411,11 @@ impl UsageClient {
         let sessions: Vec<SessionInfo> = items
             .iter()
             .map(|item| SessionInfo {
-                session_id: item.get("id").and_then(|v| v.as_str()).unwrap_or("").to_string(),
+                session_id: item
+                    .get("id")
+                    .and_then(|v| v.as_str())
+                    .unwrap_or("")
+                    .to_string(),
                 created_at: item
                     .get("createdAt")
                     .and_then(|v| v.as_str())
@@ -398,8 +424,16 @@ impl UsageClient {
                     .get("expiresAt")
                     .and_then(|v| v.as_str())
                     .and_then(|s| parse_iso_timestamp(s)),
-                ip_address: item.get("ipAddress").and_then(|v| v.as_str()).unwrap_or("").to_string(),
-                user_agent: item.get("userAgent").and_then(|v| v.as_str()).unwrap_or("").to_string(),
+                ip_address: item
+                    .get("ipAddress")
+                    .and_then(|v| v.as_str())
+                    .unwrap_or("")
+                    .to_string(),
+                user_agent: item
+                    .get("userAgent")
+                    .and_then(|v| v.as_str())
+                    .unwrap_or("")
+                    .to_string(),
             })
             .collect();
         Ok(sessions)

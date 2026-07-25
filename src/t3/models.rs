@@ -220,14 +220,16 @@ impl ModelsClient {
             .send()
             .await?;
         let js_content = response.text().await?;
-        let model_entry_regex = Regex::new(r#"(?s)\{id:`([^`]+)`,.*?name:`([^`]*)`.*?provider:`([^`]*)`.*?developer:`([^`]*)`.*?shortDescription:`([^`]*)`.*?fullDescription:`([^`]*)`.*?(?:requiresPro:(true|false)).*?(?:premium:(true|false)).*?(?:disabled:(true|false)).*?(?:legacy:(true|false))"#)?;
-        let cost_regex = Regex::new(r#"cost:\{input:([^,}]+),output:([^,}]+)(?:,fixed:([^}]+))?\}"#)?;
+        let model_entry_regex = Regex::new(
+            r#"(?s)\{id:`([^`]+)`,.*?name:`([^`]*)`.*?provider:`([^`]*)`.*?developer:`([^`]*)`.*?shortDescription:`([^`]*)`.*?fullDescription:`([^`]*)`.*?(?:requiresPro:(true|false)).*?(?:premium:(true|false)).*?(?:disabled:(true|false)).*?(?:legacy:(true|false))"#,
+        )?;
+        let cost_regex =
+            Regex::new(r#"cost:\{input:([^,}]+),output:([^,}]+)(?:,fixed:([^}]+))?\}"#)?;
         let cache_regex = Regex::new(r#"cacheRead:([^,}]+),cacheWrite:([^,}]+)"#)?;
         let credit_regex = Regex::new(r#"creditAmount:(\d+)"#)?;
         let app_limits_regex = Regex::new(r#"app:\{maxInputTokens:(\d+),maxOutputTokens:(\d+)"#)?;
-        let provider_limits_regex = Regex::new(
-            r#"provider:\{maxInputTokens:(\d+),maxOutputTokens:(\d+)"#,
-        )?;
+        let provider_limits_regex =
+            Regex::new(r#"provider:\{maxInputTokens:(\d+),maxOutputTokens:(\d+)"#)?;
         let api_key_re = Regex::new(r#"apiKeySupport:(\w+\.\w+)"#)?;
         let mut models = Vec::new();
         for capture in model_entry_regex.captures_iter(&js_content) {
@@ -265,10 +267,22 @@ impl ModelsClient {
                 developer: capture.get(4).unwrap().as_str().to_string(),
                 short_description: capture.get(5).unwrap().as_str().to_string(),
                 full_description: capture.get(6).unwrap().as_str().to_string(),
-                requires_pro: capture.get(7).map(|m| m.as_str() == "true").unwrap_or(false),
-                premium: capture.get(8).map(|m| m.as_str() == "true").unwrap_or(false),
-                disabled: capture.get(9).map(|m| m.as_str() == "true").unwrap_or(false),
-                legacy: capture.get(10).map(|m| m.as_str() == "true").unwrap_or(false),
+                requires_pro: capture
+                    .get(7)
+                    .map(|m| m.as_str() == "true")
+                    .unwrap_or(false),
+                premium: capture
+                    .get(8)
+                    .map(|m| m.as_str() == "true")
+                    .unwrap_or(false),
+                disabled: capture
+                    .get(9)
+                    .map(|m| m.as_str() == "true")
+                    .unwrap_or(false),
+                legacy: capture
+                    .get(10)
+                    .map(|m| m.as_str() == "true")
+                    .unwrap_or(false),
                 aa_identifier: parse_optional_backtick(model_js, "aaIdentifier"),
                 cost,
                 credit_amount: credit_regex
