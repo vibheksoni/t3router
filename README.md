@@ -393,3 +393,7 @@ Built for everyone who loves using the terminal and wants to access great AI mod
 ---
 
 If this helps you, please star the repository on [GitHub](https://github.com/vibheksoni/t3router)!
+
+---
+
+Maintained by [Vibhek Soni](https://vibheksoni.com/) ([@vibheksoni](https://github.com/vibheksoni)). Backend systems, AI infrastructure and security research.
