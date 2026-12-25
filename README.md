@@ -24,7 +24,7 @@ So I built this library. It uses your t3.chat cookies to authenticate and lets y
 - **Model benchmarks** - Fetch benchmark scores for every model
 - **Image generation** - Generate and download images (gpt-image-1, gemini-imagen-4, etc.)
 - **History parser** - Parse browser-exported conversation history from sessionStorage
-- **TLS impersonation** - Chrome 136 emulation via `wreq` to bypass TLS fingerprinting
+- **TLS emulation** - Chrome 136 profile via `wreq`
 - **Auto model discovery** - Dynamically parse t3.chat's JS bundles for the latest models
 - **Configurable settings** - Adjust reasoning effort and search options
 - **Streaming responses** - `send_stream()` and `send_with_credits_stream()` for token-by-token streaming via SSE
@@ -168,6 +168,7 @@ println!("Total messages: {}", client.get_messages().len());
 
 ```rust
 use std::path::Path;
+use t3router::t3::message::ContentType;
 
 let save_path = Path::new("output/image.png");
 let response = client.send_with_image_download(
@@ -267,7 +268,9 @@ for t in &threads {
 }
 ```
 
-## Available Models (51 total)
+## Available Models
+
+t3.chat changes its models often. For the current list, run `cargo run --example list_models`. Some of what it has offered:
 
 ### Language Models
 - **Anthropic**: claude-4-opus, claude-4-sonnet, claude-3.7, claude-3.5, claude-fable-5
@@ -337,7 +340,7 @@ t3router/
 
 ## How It Works
 
-1. **TLS Impersonation** - Uses `wreq` with Chrome 136 emulation to bypass TLS fingerprinting
+1. **TLS emulation** - Uses `wreq` with a Chrome 136 profile
 2. **Cookie Auth** - Authenticates using your browser cookies from a t3.chat session
 3. **Chat API** - Sends POST to `/api/chat`, parses SSE stream responses
 4. **tRPC API** - Fetches usage, billing, model statuses, and benchmarks from `/api/trpc/*`
